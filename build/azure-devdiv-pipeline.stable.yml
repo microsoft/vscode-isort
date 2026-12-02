@@ -1,4 +1,6 @@
 name: Publish Release
+# release/0.0.0 is a reserved test branch: builds from it are stamped as
+# version 0.0.0 and never wait for validation, sign, tag, or publish.
 trigger:
   branches:
     include:
@@ -60,6 +62,10 @@ parameters:
       - script: python -m nox --session install_bundled_libs
         displayName: Install Python dependencies
 
+      - script: npm pkg set version=0.0.0
+        displayName: Use test version 0.0.0
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/release/0.0.0'))
+
       - script: python ./build/update_ext_version.py --release --for-publishing
         displayName: Update build number
 
@@ -70,7 +76,7 @@ extends:
   template: azure-pipelines/extension/stable.yml@templates
   parameters:
     buildSteps: ${{ parameters.buildSteps }}
-    publishExtension: ${{ parameters.publishExtension }}
+    publishExtension: ${{ and(parameters.publishExtension, ne(variables['Build.SourceBranch'], 'refs/heads/release/0.0.0')) }}
     teamName: $(TeamName)
     validationNotifyUsers: 'plseng@microsoft.com'
     customNPMRegistry: $(AZURE_ARTIFACTS_FEED)
